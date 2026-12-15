@@ -56,3 +56,15 @@ it('converts amounts using the rate for a currency', function (): void {
         ->and($row->convertFrom(1200, 'BDT'))->toBe(10.0)
         ->and($row->convertTo(10, 'EUR'))->toBe(0.0);
 });
+
+it('syncs the configured currencies unless --symbols is given', function (): void {
+    config(['laravel-open-exchange-rates.currencies' => 'BDT,GBP']);
+    $client = $this->mock(Centrex\LaravelOpenExchangeRates\Client::class);
+    $client->shouldReceive('latest')->once()->with('BDT,GBP')->andReturn(['base' => 'USD', 'rates' => ['BDT' => 120, 'GBP' => 0.8]]);
+    $client->shouldReceive('latest')->once()->with('EUR')->andReturn(['base' => 'USD', 'rates' => ['EUR' => 0.9]]);
+
+    $this->artisan('open-exchange-rates:sync')->assertSuccessful();
+    $this->artisan('open-exchange-rates:sync', ['--symbols' => 'EUR'])->assertSuccessful();
+
+    expect(ExchangeRate::latestFor('BDT', 'USD')?->rateFor('EUR'))->toBe(0.9);
+});

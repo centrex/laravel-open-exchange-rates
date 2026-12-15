@@ -11,14 +11,14 @@ use Illuminate\Console\Command;
 class SyncExchangeRatesCommand extends Command
 {
     public $signature = 'open-exchange-rates:sync
-                        {--symbols= : Comma-separated list of currency codes to fetch (default: all)}
+                        {--symbols= : Comma-separated list of currency codes to fetch (default: the currencies config, else all)}
                         {--date=    : Fetch historical rates for this date (YYYY-MM-DD); omit for latest}';
 
     public $description = 'Fetch exchange rates from Open Exchange Rates and persist them locally';
 
     public function handle(Client $client): int
     {
-        $symbols = (string) $this->option('symbols');
+        $symbols = (string) ($this->option('symbols') ?: config('laravel-open-exchange-rates.currencies', ''));
         $date = (string) $this->option('date');
 
         try {
